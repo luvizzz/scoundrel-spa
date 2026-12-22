@@ -1,4 +1,4 @@
-import { Card, Player } from './types';
+import type { Card, Player } from './types';
 import { isMonster, isWeapon, isPotion } from './card';
 
 export interface CombatResult {

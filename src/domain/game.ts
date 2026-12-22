@@ -1,8 +1,8 @@
-import { GameState, Player, Room } from './types';
+import type { GameState, Player, Room } from './types';
 import { Deck } from './deck';
 import { RoomManager } from './room';
 import { equipWeapon, usePotion, fightMonster, isDead } from './combat';
-import { Card } from './types';
+import type { Card } from './types';
 import { isMonster, isWeapon, isPotion } from './card';
 
 export class Game {

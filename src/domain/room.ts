@@ -1,4 +1,4 @@
-import { Card, Room } from './types';
+import type { Card, Room } from './types';
 import { Deck } from './deck';
 
 export class RoomManager {

@@ -1,4 +1,4 @@
-import { Card } from './types';
+import type { Card } from './types';
 import { buildDeck } from './card';
 
 export class Deck {
