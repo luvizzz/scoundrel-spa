@@ -4,7 +4,10 @@ import { isMonster, isWeapon, isPotion } from './card';
 export interface CombatResult {
   success: boolean;
   damageTaken: number;
-  message: string;
+  kind: 'unarmed' | 'weaponTooWeak' | 'fight';
+  weapon?: Card;
+  monster: Card;
+  maxKill?: number;
   player: Player;
 }
 
@@ -50,7 +53,8 @@ export function fightMonster(player: Player, monster: Card, useWeapon: boolean =
     return {
       success: false,
       damageTaken: damage,
-      message: `Punched ${monster.id} and took ${damage} damage`,
+      kind: 'unarmed',
+      monster,
       player: { ...player, hp: newHp },
     };
   }
@@ -65,7 +69,10 @@ export function fightMonster(player: Player, monster: Card, useWeapon: boolean =
     return {
       success: false,
       damageTaken: damage,
-      message: `Weapon ${weapon.id} cannot face monster ${monster.id} > ${maxKill}. Took ${damage}`,
+      kind: 'weaponTooWeak',
+      weapon,
+      monster,
+      maxKill,
       player: { ...player, hp: newHp },
     };
   }
@@ -84,7 +91,9 @@ export function fightMonster(player: Player, monster: Card, useWeapon: boolean =
   return {
     success,
     damageTaken: netDamage,
-    message: `Used ${weapon.id} against ${monster.id}, damage ${netDamage}`,
+    kind: 'fight',
+    weapon,
+    monster,
     player: updatedPlayer,
   };
 }

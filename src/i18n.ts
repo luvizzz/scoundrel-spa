@@ -21,6 +21,11 @@ export const translations = {
       weapon: 'weapon',
       potion: 'potion',
     },
+    combat: {
+      unarmed: 'Punched {monster} and took {damage} damage',
+      weaponTooWeak: 'Weapon {weapon} cannot face monster {monster} > {maxKill}. Took {damage}',
+      fight: 'Used {weapon} against {monster}, damage {damage}',
+    },
   },
   pt: {
     title: '🃏 Scoundrel',
@@ -41,6 +46,11 @@ export const translations = {
       monster: 'monstro',
       weapon: 'arma',
       potion: 'poção',
+    },
+    combat: {
+      unarmed: 'Socou {monster} e tomou {damage} de dano',
+      weaponTooWeak: 'Arma {weapon} não pode enfrentar monstro {monster} > {maxKill}. Tomou {damage}',
+      fight: 'Usou {weapon} contra {monster}, dano {damage}',
     },
   },
 };

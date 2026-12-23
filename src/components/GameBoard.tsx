@@ -66,7 +66,15 @@ export function GameBoard() {
       } else if (c.type === 'monster') {
         const res = fightMonster(currentPlayer, c, true)
         currentPlayer = res.player
-        actions.push(res.message)
+        const tmpl = t(`combat.${res.kind}`, lang)
+        const monsterStr = formatCard(res.monster, lang)
+        const weaponStr = res.weapon ? formatCard(res.weapon, lang) : ''
+        const msg = tmpl
+          .replace('{monster}', monsterStr)
+          .replace('{weapon}', weaponStr)
+          .replace('{damage}', String(res.damageTaken))
+          .replace('{maxKill}', String(res.maxKill ?? ''))
+        actions.push(msg)
         if (isDead(currentPlayer)) died = true
       }
     }
