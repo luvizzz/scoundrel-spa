@@ -44,28 +44,28 @@ export function fightMonster(player: Player, monster: Card, useWeapon: boolean =
   if (!isMonster(monster)) throw new Error('Card is not a monster');
 
   if (!useWeapon || !player.weapon) {
-    // soco desarmado
+    // unarmed punch
     const damage = monster.value;
     const newHp = player.hp - damage;
     return {
       success: false,
       damageTaken: damage,
-      message: `Socou ${monster.id} e tomou ${damage} de dano`,
+      message: `Punched ${monster.id} and took ${damage} damage`,
       player: { ...player, hp: newHp },
     };
   }
 
   const weapon = player.weapon;
-  // regra arma gasta: só pode usar se monstro <= último valor morto (ou sem histórico)
+  // weapon fatigue rule
   const maxKill = player.weaponMaxKillValue;
   if (maxKill !== undefined && monster.value > maxKill) {
-    // arma muito fraca, não pode usar -> dano integral
+    // weapon too weak
     const damage = monster.value;
     const newHp = player.hp - damage;
     return {
       success: false,
       damageTaken: damage,
-      message: `Arma ${weapon.id} não pode enfrentar monstro ${monster.id} > ${maxKill}. Tomou ${damage}`,
+      message: `Weapon ${weapon.id} cannot face monster ${monster.id} > ${maxKill}. Took ${damage}`,
       player: { ...player, hp: newHp },
     };
   }
@@ -74,7 +74,6 @@ export function fightMonster(player: Player, monster: Card, useWeapon: boolean =
   const newHp = player.hp - netDamage;
   const newMaxKill = monster.value;
 
-  // Atualiza limite da arma
   const updatedPlayer: Player = {
     ...player,
     hp: newHp,
@@ -85,7 +84,7 @@ export function fightMonster(player: Player, monster: Card, useWeapon: boolean =
   return {
     success,
     damageTaken: netDamage,
-    message: `Usou ${weapon.id} contra ${monster.id}, dano ${netDamage}`,
+    message: `Used ${weapon.id} against ${monster.id}, damage ${netDamage}`,
     player: updatedPlayer,
   };
 }
