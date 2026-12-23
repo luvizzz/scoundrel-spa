@@ -18,6 +18,15 @@ export function GameBoard() {
   const [gameOver, setGameOver] = useState(false)
 
   useEffect(() => {
+    const saved = localStorage.getItem('scoundrel-lang') as Lang | null
+    if (saved === 'en' || saved === 'pt') setLang(saved)
+  }, [])
+
+  useEffect(() => {
+    localStorage.setItem('scoundrel-lang', lang)
+  }, [lang])
+
+  useEffect(() => {
     const deck = new Deck()
     const roomMgr = new RoomManager(deck)
     deckRef.current = deck
