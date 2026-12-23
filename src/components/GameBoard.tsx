@@ -29,7 +29,6 @@ export function GameBoard() {
       const need = 4 - newRoom.length
       const drawn = deck.slice(start, start + need)
       newRoom.push(...drawn)
-      // if not enough cards, reshuffle from discard? For now, just pad with empty
       while (newRoom.length < 4) newRoom.push({ id:'empty', suit:'spades', rank:0, type:'monster', value:0 } as any)
       setRoom(newRoom)
       return start
@@ -79,8 +78,8 @@ export function GameBoard() {
   const avoid = () => {
     if (avoidStreak>=1) { setLog(l=>[...l,'Não pode evitar duas vezes seguidas']); return }
     setAvoidStreak(1)
-    const nextCarry = room.find((_,i)=>!selected.includes(i)) || null
-    drawNextRoom(nextCarry)
+    // avoiding discards all 4 cards, no carry over
+    drawNextRoom(null)
   }
 
   return (
