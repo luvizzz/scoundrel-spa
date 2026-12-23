@@ -6,7 +6,6 @@ import type { Card, Player } from '../domain/types'
 export function GameBoard() {
   const [deck, setDeck] = useState<Card[]>([])
   const [deckPos, setDeckPos] = useState(0)
-  const [carry, setCarry] = useState<Card | null>(null)
   const [room, setRoom] = useState<Card[]>([])
   const [selected, setSelected] = useState<number[]>([])
   const [player, setPlayer] = useState<Player>({ hp: 20, maxHp: 20, potionsUsedThisRoom: false })
@@ -20,18 +19,39 @@ export function GameBoard() {
     setRoom(d.slice(0,4))
   }, [])
 
-  const drawNextRoom = (nextCarry: Card | null) => {
-    setCarry(nextCarry)
-    setDeckPos(pos => {
-      const start = pos + 4
-      const newRoom: Card[] = []
-      if (nextCarry) newRoom.push(nextCarry)
-      const need = 4 - newRoom.length
-      const drawn = deck.slice(start, start + need)
-      newRoom.push(...drawn)
-      while (newRoom.length < 4) newRoom.push({ id:'empty', suit:'spades', rank:0, type:'monster', value:0 } as any)
+  const drawRoomFromDeck = (deckArr: Card[], pos: number, carry?: Card | null) => {
+    const newRoom: Card[] = []
+    if (carry) newRoom.push(carry)
+    const need = 4 - newRoom.length
+    const drawn = deckArr.slice(pos, pos + need)
+    newRoom.push(...drawn)
+    while (newRoom.length < 4) newRoom.push({ id:'empty', suit:'spades', rank:0, type:'monster', value:0 } as any)
+    return { room: newRoom, newPos: pos + drawn.length }
+  }
+
+  const advanceAfterFace = (carry: Card | null) => {
+    setDeck((prevDeck) => {
+      const pos = deckPos
+      const { room: newRoom, newPos } = drawRoomFromDeck(prevDeck, pos + 4, carry)
       setRoom(newRoom)
-      return start
+      setDeckPos(newPos)
+      return prevDeck
+    })
+    setSelected([])
+    setPlayer(p => ({ ...p, potionsUsedThisRoom: false }))
+    setAvoidStreak(0)
+  }
+
+  const advanceAfterAvoid = () => {
+    setDeck((prevDeck) => {
+      const pos = deckPos
+      const roomCards = prevDeck.slice(pos, pos + 4)
+      const remaining = prevDeck.slice(pos + 4)
+      const newDeck = [...prevDeck.slice(0, pos), ...remaining, ...roomCards]
+      const { room: newRoom, newPos } = drawRoomFromDeck(newDeck, pos, null)
+      setRoom(newRoom)
+      setDeckPos(newPos)
+      return newDeck
     })
     setSelected([])
     setPlayer(p => ({ ...p, potionsUsedThisRoom: false }))
@@ -72,14 +92,13 @@ export function GameBoard() {
     setPlayer(currentPlayer)
     setLog(l=>[...l, ...actions])
     const nextCarry = room.find((_,i)=>!selected.includes(i)) || null
-    drawNextRoom(nextCarry)
+    advanceAfterFace(nextCarry)
   }
 
   const avoid = () => {
     if (avoidStreak>=1) { setLog(l=>[...l,'Não pode evitar duas vezes seguidas']); return }
     setAvoidStreak(1)
-    // avoiding discards all 4 cards, no carry over
-    drawNextRoom(null)
+    advanceAfterAvoid()
   }
 
   return (
