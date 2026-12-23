@@ -5,21 +5,39 @@ import type { Card, Player } from '../domain/types'
 
 export function GameBoard() {
   const [deck, setDeck] = useState<Card[]>([])
+  const [deckPos, setDeckPos] = useState(0)
+  const [carry, setCarry] = useState<Card | null>(null)
   const [room, setRoom] = useState<Card[]>([])
   const [selected, setSelected] = useState<number[]>([])
-  const [player, setPlayer] = useState<Player>({
-    hp: 20,
-    maxHp: 20,
-    potionsUsedThisRoom: false,
-  })
+  const [player, setPlayer] = useState<Player>({ hp: 20, maxHp: 20, potionsUsedThisRoom: false })
   const [avoidStreak, setAvoidStreak] = useState(0)
   const [log, setLog] = useState<string[]>([])
 
   useEffect(() => {
     const d = buildDeck()
     setDeck(d)
+    setDeckPos(0)
     setRoom(d.slice(0,4))
   }, [])
+
+  const drawNextRoom = (nextCarry: Card | null) => {
+    setCarry(nextCarry)
+    setDeckPos(pos => {
+      const start = pos + 4
+      const newRoom: Card[] = []
+      if (nextCarry) newRoom.push(nextCarry)
+      const need = 4 - newRoom.length
+      const drawn = deck.slice(start, start + need)
+      newRoom.push(...drawn)
+      // if not enough cards, reshuffle from discard? For now, just pad with empty
+      while (newRoom.length < 4) newRoom.push({ id:'empty', suit:'spades', rank:0, type:'monster', value:0 } as any)
+      setRoom(newRoom)
+      return start
+    })
+    setSelected([])
+    setPlayer(p => ({ ...p, potionsUsedThisRoom: false }))
+    setAvoidStreak(0)
+  }
 
   const toggleSelect = (i:number) => {
     if (selected.includes(i)) {
@@ -27,16 +45,6 @@ export function GameBoard() {
     } else if (selected.length < 3) {
       setSelected([...selected, i])
     }
-  }
-
-  const nextRoom = (carry?: Card) => {
-    const start = deck.length
-    const next = deck.slice(start, start+4)
-    if (carry && next.length < 4) next.push(carry)
-    setRoom(next.slice(0,4))
-    setSelected([])
-    setPlayer(p => ({ ...p, potionsUsedThisRoom: false }))
-    setAvoidStreak(0)
   }
 
   const fight = () => {
@@ -64,15 +72,15 @@ export function GameBoard() {
     }
     setPlayer(currentPlayer)
     setLog(l=>[...l, ...actions])
-    const carry = room.find((_,i)=>!selected.includes(i))
-    nextRoom(carry)
+    const nextCarry = room.find((_,i)=>!selected.includes(i)) || null
+    drawNextRoom(nextCarry)
   }
 
   const avoid = () => {
     if (avoidStreak>=1) { setLog(l=>[...l,'Não pode evitar duas vezes seguidas']); return }
     setAvoidStreak(1)
-    const carry = room.find((_,i)=>!selected.includes(i))
-    nextRoom(carry)
+    const nextCarry = room.find((_,i)=>!selected.includes(i)) || null
+    drawNextRoom(nextCarry)
   }
 
   return (
@@ -90,6 +98,7 @@ export function GameBoard() {
         {room.map((c,i)=> {
           const selIndex = selected.indexOf(i)
           const sel = selIndex !== -1
+          if (c.rank === 0) return null
           return (
             <div key={i} onClick={()=>toggleSelect(i)} style={{position:'relative', border:`3px solid ${sel?'#7aa2ff':'#333'}`, borderRadius:12, padding:24, textAlign:'center', fontSize:28, cursor:'pointer', background:sel?'#1a2333':'#11151c'}}>
               {sel && <div style={{position:'absolute', top:8, left:8, background:'#7aa2ff', color:'#000', fontWeight:900, fontSize:12, padding:'2px 6px', borderRadius:8}}>{selIndex+1}</div>}
@@ -111,4 +120,3 @@ export function GameBoard() {
     </div>
   )
 }
-// redeploy trigger
