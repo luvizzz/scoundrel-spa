@@ -55,7 +55,7 @@ export function GameBoard() {
     })
     setSelected([])
     setPlayer(p => ({ ...p, potionsUsedThisRoom: false }))
-    setAvoidStreak(0)
+    // keep avoidStreak = 1 to block next avoid
   }
 
   const toggleSelect = (i:number) => {

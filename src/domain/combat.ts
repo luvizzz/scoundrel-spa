@@ -21,7 +21,7 @@ export function equipWeapon(player: Player, weapon: Card): Player {
     ...player,
     weapon,
     weaponMaxKillValue: undefined,
-    potionsUsedThisRoom: false,
+    // não reseta poção
   };
 }
 
@@ -59,14 +59,13 @@ export function fightMonster(player: Player, monster: Card, useWeapon: boolean =
   // regra arma gasta: só pode usar se monstro <= último valor morto (ou sem histórico)
   const maxKill = player.weaponMaxKillValue;
   if (maxKill !== undefined && monster.value > maxKill) {
-    // arma muito fraca, não pode usar
-    const damage = monster.value - weapon.value;
-    const dmgTaken = Math.max(0, damage);
-    const newHp = player.hp - dmgTaken;
+    // arma muito fraca, não pode usar -> dano integral
+    const damage = monster.value;
+    const newHp = player.hp - damage;
     return {
       success: false,
-      damageTaken: dmgTaken,
-      message: `Arma ${weapon.id} não pode enfrentar monstro ${monster.id} > ${maxKill}. Tomou ${dmgTaken}`,
+      damageTaken: damage,
+      message: `Arma ${weapon.id} não pode enfrentar monstro ${monster.id} > ${maxKill}. Tomou ${damage}`,
       player: { ...player, hp: newHp },
     };
   }
