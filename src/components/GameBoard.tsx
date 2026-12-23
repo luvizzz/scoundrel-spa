@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import { buildDeck, cardToString } from '../domain/card'
-import type { Card } from '../domain/types'
+import { equipWeapon, usePotion, fightMonster } from '../domain/combat'
+import type { Card, Player } from '../domain/types'
 
 export function GameBoard() {
   const [deck, setDeck] = useState<Card[]>([])
   const [room, setRoom] = useState<Card[]>([])
   const [selected, setSelected] = useState<number[]>([])
-  const [hp, setHp] = useState(20)
-  const [weapon, setWeapon] = useState<Card | null>(null)
-  const [weaponLimit, setWeaponLimit] = useState<number | null>(null)
-  const [potionsUsed, setPotionsUsed] = useState(false)
+  const [player, setPlayer] = useState<Player>({
+    hp: 20,
+    maxHp: 20,
+    potionsUsedThisRoom: false,
+  })
   const [avoidStreak, setAvoidStreak] = useState(0)
   const [log, setLog] = useState<string[]>([])
 
@@ -33,50 +35,35 @@ export function GameBoard() {
     if (carry && next.length < 4) next.push(carry)
     setRoom(next.slice(0,4))
     setSelected([])
-    setPotionsUsed(false)
+    setPlayer(p => ({ ...p, potionsUsedThisRoom: false }))
     setAvoidStreak(0)
   }
 
   const fight = () => {
     if (selected.length !== 3) { setLog(l=>[...l,'Selecione 3 cartas']); return }
-    const chosen = selected.map(i=>room[i])
-    
-    let currentWeapon = weapon
-    let currentLimit = weaponLimit
-    let currentHp = hp
-    let potionsUsedLocal = potionsUsed
+    let currentPlayer = { ...player }
     const actions: string[] = []
-
-    for (const c of chosen) {
+    for (const idx of selected) {
+      const c = room[idx]
       if (c.type === 'weapon') {
-        currentWeapon = c
-        currentLimit = c.value
+        currentPlayer = equipWeapon(currentPlayer, c)
         actions.push(`Equipou ${cardToString(c)}`)
       } else if (c.type === 'potion') {
-        if (!potionsUsedLocal) {
-          currentHp = Math.min(20, currentHp + c.value)
-          potionsUsedLocal = true
+        const beforeHp = currentPlayer.hp
+        currentPlayer = usePotion(currentPlayer, c)
+        if (currentPlayer.hp > beforeHp) {
           actions.push(`Usou poção ${cardToString(c)} +${c.value} HP`)
         } else {
           actions.push(`Poção ${cardToString(c)} ignorada (1/turno)`)
         }
       } else if (c.type === 'monster') {
-        const canKill = currentWeapon && currentLimit !== null && c.value <= currentLimit
-        if (canKill) {
-          actions.push(`Matou ${cardToString(c)} com ${cardToString(currentWeapon)}`)
-        } else {
-          currentHp = Math.max(0, currentHp - c.value)
-          actions.push(`Recebeu ${c.value} de dano de ${cardToString(c)}`)
-        }
+        const res = fightMonster(currentPlayer, c, true)
+        currentPlayer = res.player
+        actions.push(res.message)
       }
     }
-
-    setHp(currentHp)
-    setWeapon(currentWeapon)
-    setWeaponLimit(currentLimit)
-    setPotionsUsed(potionsUsedLocal)
+    setPlayer(currentPlayer)
     setLog(l=>[...l, ...actions])
-    
     const carry = room.find((_,i)=>!selected.includes(i))
     nextRoom(carry)
   }
@@ -93,9 +80,9 @@ export function GameBoard() {
       <header style={{display:'flex', justifyContent:'space-between', marginBottom:24, flexWrap:'wrap', gap:12}}>
         <h1 style={{margin:0}}>🃏 Scoundrel</h1>
         <div style={{display:'flex', gap:16, fontWeight:700, flexWrap:'wrap'}}>
-          <span>HP {hp}/20</span>
-          <span>Arma {weapon ? cardToString(weapon) : '—'}</span>
-          <span>Limite {weaponLimit ?? '—'}</span>
+          <span>HP {player.hp}/{player.maxHp}</span>
+          <span>Arma {player.weapon ? cardToString(player.weapon) : '—'}</span>
+          <span>Limite {player.weaponMaxKillValue ?? '—'}</span>
         </div>
       </header>
 
