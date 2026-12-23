@@ -28,15 +28,17 @@ export function GameBoard() {
 
 
   const toggleSelect = (i:number) => {
+    const maxSelect = room.length >= 4 ? 3 : room.length
     if (selected.includes(i)) {
       setSelected(selected.filter(x=>x!==i))
-    } else if (selected.length < 3) {
+    } else if (selected.length < maxSelect) {
       setSelected([...selected, i])
     }
   }
 
   const fight = () => {
-    if (selected.length !== 3) { setLog(l=>[...l,'Selecione 3 cartas']); return }
+    const maxSelect = room.length >= 4 ? 3 : room.length
+    if (selected.length !== maxSelect || selected.length === 0) { setLog(l=>[...l,'Selecione as cartas para enfrentar']); return }
     let currentPlayer = { ...player }
     const actions: string[] = []
     const roomCards = [...room]
@@ -126,8 +128,8 @@ export function GameBoard() {
       </div>
 
       <div style={{marginTop:24, display:'flex', gap:12, flexWrap:'wrap'}}>
-        <button onClick={avoid} disabled={avoidStreak>=1}>Evitar sala</button>
-        <button onClick={fight} disabled={selected.length!==3}>Enfrentar ({selected.length}/3)</button>
+        <button onClick={avoid} disabled={avoidStreak>=1 || room.length===0}>Evitar sala</button>
+        <button onClick={fight} disabled={(() => { const maxSelect = room.length >=4 ?3:room.length; return selected.length!==maxSelect || selected.length===0 })()}>Enfrentar ({selected.length}/{room.length >=4 ?3:room.length})</button>
       </div>
 
       <div style={{marginTop:16, fontSize:14, color:'#aaa', maxHeight:120, overflow:'auto'}}>
