@@ -29,51 +29,54 @@ export function GameBoard() {
 
   const nextRoom = (carry?: Card) => {
     const start = deck.length
-    // simple: take next 4 from deck
     const next = deck.slice(start, start+4)
     if (carry && next.length < 4) next.push(carry)
     setRoom(next.slice(0,4))
     setSelected([])
     setPotionsUsed(false)
+    setAvoidStreak(0)
   }
 
   const fight = () => {
     if (selected.length !== 3) { setLog(l=>[...l,'Selecione 3 cartas']); return }
     const chosen = selected.map(i=>room[i])
-    const weapons = chosen.filter(c=>c.type==='weapon')
-    const monsters = chosen.filter(c=>c.type==='monster')
-    const potions = chosen.filter(c=>c.type==='potion')
     
-    // weapon handling
-    let newWeapon = weapon
-    if (weapons.length>0) {
-      const w = weapons[0]
-      // discard previous weapon monsters? simplify
-      newWeapon = w
-      setWeaponLimit(w.value)
-      setLog(l=>[...l,`Equipou ${cardToString(w)}`])
-    }
-    // potion
-    if (potions.length>0 && !potionsUsed) {
-      const heal = Math.min(20, hp + potions[0].value)
-      setHp(heal)
-      setPotionsUsed(true)
-      setLog(l=>[...l,`Usou poção ${cardToString(potions[0])} +${potions[0].value} HP`])
-    }
-    // combat
-    let damage = 0
-    monsters.forEach(m=>{
-      const canKill = weapon && weaponLimit !== null && m.value <= weaponLimit
-      if (canKill) {
-        setLog(l=>[...l,`Matou ${cardToString(m)} com ${cardToString(weapon!)}`])
-      } else {
-        damage += m.value
+    let currentWeapon = weapon
+    let currentLimit = weaponLimit
+    let currentHp = hp
+    let potionsUsedLocal = potionsUsed
+    const actions: string[] = []
+
+    for (const c of chosen) {
+      if (c.type === 'weapon') {
+        currentWeapon = c
+        currentLimit = c.value
+        actions.push(`Equipou ${cardToString(c)}`)
+      } else if (c.type === 'potion') {
+        if (!potionsUsedLocal) {
+          currentHp = Math.min(20, currentHp + c.value)
+          potionsUsedLocal = true
+          actions.push(`Usou poção ${cardToString(c)} +${c.value} HP`)
+        } else {
+          actions.push(`Poção ${cardToString(c)} ignorada (1/turno)`)
+        }
+      } else if (c.type === 'monster') {
+        const canKill = currentWeapon && currentLimit !== null && c.value <= currentLimit
+        if (canKill) {
+          actions.push(`Matou ${cardToString(c)} com ${cardToString(currentWeapon)}`)
+        } else {
+          currentHp = Math.max(0, currentHp - c.value)
+          actions.push(`Recebeu ${c.value} de dano de ${cardToString(c)}`)
+        }
       }
-    })
-    setHp(h=>Math.max(0,h-damage))
-    setLog(l=>[...l,`Recebeu ${damage} de dano`])
-    setWeapon(newWeapon)
-    // advance
+    }
+
+    setHp(currentHp)
+    setWeapon(currentWeapon)
+    setWeaponLimit(currentLimit)
+    setPotionsUsed(potionsUsedLocal)
+    setLog(l=>[...l, ...actions])
+    
     const carry = room.find((_,i)=>!selected.includes(i))
     nextRoom(carry)
   }
@@ -96,11 +99,13 @@ export function GameBoard() {
         </div>
       </header>
 
-      <div style={{display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12}}>
+      <div style={{display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:12}}>
         {room.map((c,i)=> {
-          const sel = selected.includes(i)
+          const selIndex = selected.indexOf(i)
+          const sel = selIndex !== -1
           return (
-            <div key={i} onClick={()=>toggleSelect(i)} style={{border:`3px solid ${sel?'#7aa2ff':'#333'}`, borderRadius:12, padding:24, textAlign:'center', fontSize:28, cursor:'pointer', background:sel?'#1a2333':'#11151c'}}>
+            <div key={i} onClick={()=>toggleSelect(i)} style={{position:'relative', border:`3px solid ${sel?'#7aa2ff':'#333'}`, borderRadius:12, padding:24, textAlign:'center', fontSize:28, cursor:'pointer', background:sel?'#1a2333':'#11151c'}}>
+              {sel && <div style={{position:'absolute', top:8, left:8, background:'#7aa2ff', color:'#000', fontWeight:900, fontSize:12, padding:'2px 6px', borderRadius:8}}>{selIndex+1}</div>}
               {cardToString(c)}
               <div style={{fontSize:12, opacity:0.7}}>{c.type}</div>
             </div>
@@ -110,7 +115,7 @@ export function GameBoard() {
 
       <div style={{marginTop:24, display:'flex', gap:12, flexWrap:'wrap'}}>
         <button onClick={avoid} disabled={avoidStreak>=1}>Evitar sala</button>
-        <button onClick={fight} disabled={selected.length!==3}>Enfrentar</button>
+        <button onClick={fight} disabled={selected.length!==3}>Enfrentar ({selected.length}/3)</button>
       </div>
 
       <div style={{marginTop:16, fontSize:14, color:'#aaa', maxHeight:120, overflow:'auto'}}>
