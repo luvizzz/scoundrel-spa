@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { cardToString } from '../domain/card'
-import { equipWeapon, usePotion, fightMonster } from '../domain/combat'
+import { equipWeapon, usePotion, fightMonster, isDead } from '../domain/combat'
 import type { Card, Player } from '../domain/types'
 import { Deck } from '../domain/deck'
 import { RoomManager } from '../domain/room'
@@ -28,6 +28,7 @@ export function GameBoard() {
 
 
   const toggleSelect = (i:number) => {
+    if (isDead(player) || gameOver) return
     const maxSelect = room.length >= 4 ? 3 : room.length
     if (selected.includes(i)) {
       setSelected(selected.filter(x=>x!==i))
@@ -39,11 +40,14 @@ export function GameBoard() {
   const fight = () => {
     const maxSelect = room.length >= 4 ? 3 : room.length
     if (selected.length !== maxSelect || selected.length === 0) { setLog(l=>[...l,'Selecione as cartas para enfrentar']); return }
+    if (isDead(player)) { setGameOver(true); return }
     let currentPlayer = { ...player }
     const actions: string[] = []
     const roomCards = [...room]
     const cardsToResolve: Card[] = []
+    let died = false
     for (const idx of selected) {
+      if (died) break
       const c = roomCards[idx]
       cardsToResolve.push(c)
       if (c.type === 'weapon') {
@@ -57,14 +61,22 @@ export function GameBoard() {
         } else {
           actions.push(`Poção ${cardToString(c)} ignorada (1/turno)`)
         }
+        if (isDead(currentPlayer)) died = true
       } else if (c.type === 'monster') {
         const res = fightMonster(currentPlayer, c, true)
         currentPlayer = res.player
         actions.push(res.message)
+        if (isDead(currentPlayer)) died = true
       }
     }
     setPlayer(currentPlayer)
     setLog(l=>[...l, ...actions])
+
+    if (died || isDead(currentPlayer)) {
+      setGameOver(true)
+      setSelected([])
+      return
+    }
 
     const roomMgr = roomMgrRef.current
     if (roomMgr) {
@@ -128,8 +140,8 @@ export function GameBoard() {
       </div>
 
       <div style={{marginTop:24, display:'flex', gap:12, flexWrap:'wrap'}}>
-        <button onClick={avoid} disabled={avoidStreak>=1 || room.length===0}>Evitar sala</button>
-        <button onClick={fight} disabled={(() => { const maxSelect = room.length >=4 ?3:room.length; return selected.length!==maxSelect || selected.length===0 })()}>Enfrentar ({selected.length}/{room.length >=4 ?3:room.length})</button>
+        <button onClick={avoid} disabled={avoidStreak>=1 || room.length===0 || isDead(player)}>Evitar sala</button>
+        <button onClick={fight} disabled={(() => { const maxSelect = room.length >=4 ?3:room.length; return selected.length!==maxSelect || selected.length===0 || isDead(player) })()}>Enfrentar ({selected.length}/{room.length >=4 ?3:room.length})</button>
       </div>
 
       <div style={{marginTop:16, fontSize:14, color:'#aaa', maxHeight:120, overflow:'auto'}}>
